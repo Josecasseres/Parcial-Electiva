@@ -30,18 +30,31 @@ public final class EmailNotificationService {
 
   private final EmailSenderPort emailSenderPort;
 
-  public void notifyUserCreated(final UserModel user, final String plainPassword) {
-    sendEmail(buildDestination(user, SUBJECT_CREATED,
-        renderTemplate(loadTemplate("user-created.html"),
-            Map.of(TOKEN_NAME, user.getName().value(), TOKEN_EMAIL, user.getEmail().value(),
-                TOKEN_PASSWORD, plainPassword, TOKEN_ROLE, user.getRole().name()))));
+ public void notifyUserCreated(final UserModel user, final String plainPassword) {
+    final Map<String, String> tokens = Map.of(
+        TOKEN_NAME, user.getName().value(),
+        TOKEN_EMAIL, user.getEmail().value(),
+        TOKEN_PASSWORD, plainPassword,
+        TOKEN_ROLE, user.getRole().name());
+    sendNotification(user, SUBJECT_CREATED, "user-created.html", tokens);
   }
 
   public void notifyUserUpdated(final UserModel user) {
-    sendEmail(buildDestination(user, SUBJECT_UPDATED,
-        renderTemplate(loadTemplate("user-updated.html"),
-            Map.of(TOKEN_NAME, user.getName().value(), TOKEN_EMAIL, user.getEmail().value(),
-                TOKEN_ROLE, user.getRole().name(), TOKEN_STATUS, user.getStatus().name()))));
+    final Map<String, String> tokens = Map.of(
+        TOKEN_NAME, user.getName().value(),
+        TOKEN_EMAIL, user.getEmail().value(),
+        TOKEN_ROLE, user.getRole().name(),
+        TOKEN_STATUS, user.getStatus().name());
+    sendNotification(user, SUBJECT_UPDATED, "user-updated.html", tokens);
+  }
+
+  private void sendNotification(
+      final UserModel user,
+      final String subject,
+      final String templateName,
+      final Map<String, String> tokens) {
+    final String body = renderTemplate(loadTemplate(templateName), tokens);
+    sendEmail(buildDestination(user, subject, body));
   }
 
   private static EmailDestinationModel buildDestination(
